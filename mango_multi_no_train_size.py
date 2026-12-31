@@ -2,6 +2,8 @@ import cv2
 import numpy as np
 import os
 
+from batch_paths import batch_paths, save_image
+
 # 原有的红色和粉色范围
 lower_red = np.array([0, 40, 40], dtype=np.uint8)
 upper_red = np.array([30, 255, 255], dtype=np.uint8)
@@ -69,10 +71,7 @@ def preprocess_and_detect_mango(image, min_ellipse_size):
     # 查找轮廓
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
-    circles = []
-    ellipses = []
-
-    # 处理轮廓并判断形状
+    # 三种颜色使用同一张合并掩膜，每个候选轮廓只标记一次。
     for contour in contours:
         shape_type, shape = detect_ellipse_or_circle(contour, min_ellipse_size)
 
@@ -87,40 +86,22 @@ def preprocess_and_detect_mango(image, min_ellipse_size):
             # 标记为芒果
             cv2.putText(enhanced_image, "Mango", center, cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 255), 2)
 
-    # 处理紫色区域
-    purple_contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    for contour in purple_contours:
-        shape_type, shape = detect_ellipse_or_circle(contour, min_ellipse_size)
-        if shape_type == "ellipse":
-            center, axes, angle = shape
-            center = tuple(map(int, center))
-            axes = (int(axes[0] / 2), int(axes[1] / 2))
-
-            # 绘制椭圆时，指定起始角度 startAngle 和结束角度 endAngle
-            cv2.ellipse(enhanced_image, center, axes, angle, 0, 360, (255, 0, 255), 2)
-
-            # 标记为芒果
-            cv2.putText(enhanced_image, "Purple Mango", center, cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 255), 2)
-
     return enhanced_image, mask
 
-# 创建输出文件夹
-output_folder = 'output'
-if not os.path.exists(output_folder):
-    os.makedirs(output_folder)
 
-input_folder = 'mango/downloadfiles1/archive/data/shixunfiles/3a2b8256a18499c8b84a46b04cc63d8c_1705368625397'
+if __name__ == "__main__":
+    args = batch_paths(__file__)
+    min_ellipse_size = 500
+    for filename in os.listdir(args.input):
+        if filename.lower().endswith(('.png', '.jpg', '.jpeg')):
+            image_path = os.path.join(args.input, filename)
+            image = cv2.imread(image_path)
+            if image is None:
+                raise ValueError(f"Could not read image: {image_path}")
 
-min_ellipse_size = 500  # 设置最小椭圆面积阈值，只有大于此值的椭圆才会被标注
+            # 预处理图像并检测芒果
+            enhanced_image, mask = preprocess_and_detect_mango(image, min_ellipse_size)
 
-for filename in os.listdir(input_folder):
-    if filename.endswith(('.png', '.jpg', '.jpeg')):
-        image_path = os.path.join(input_folder, filename)
-        image = cv2.imread(image_path)
-
-        # 预处理图像并检测芒果
-        enhanced_image, mask = preprocess_and_detect_mango(image, min_ellipse_size)
-
-        # 保存结果图像
-        output_path = os.path.join(output_folder, filename)
-        cv2.imwrite(output_path, enhanced_image)
+            # 保存结果图像
+            output_path = os.path.join(args.output, filename)
+            save_image(output_path, enhanced_image)

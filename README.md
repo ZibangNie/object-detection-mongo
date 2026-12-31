@@ -12,8 +12,8 @@ The green outlines are proposals. Leaves near the top of the photograph also pas
 
 ## Quick start
 
-> [!IMPORTANT]
-> Run in a disposable copy. The scripts write directly to existing output directories and reuse filenames. Save any results you want to keep before switching experiments.
+> [!TIP]
+> Each batch run creates a new folder and prints its path. The first run of `mango4.py` uses `runs/mango4-001/`. Subsequent runs use the next available number. The example images at the repository root stay untouched.
 
 From the repository root, create a virtual environment. The example below uses Python 3.12.
 
@@ -28,17 +28,17 @@ python -m pip install numpy opencv-python-headless
 python mango4.py
 ```
 
-Open `final_output/azure_rgb_5fps_2500expo_001.png`. The filename should match the original image shown above. This one-line check counts the output PNGs in a clean run.
+On the first run, open `runs/mango4-001/final_output/azure_rgb_5fps_2500expo_001.png`. The filename should match the original image shown above. This one-line check counts the output PNGs in a clean run.
 
 ```sh
-python -c "from pathlib import Path; print(len(list(Path('final_output').glob('*.png'))))"
+python -c "from pathlib import Path; print(len(list(Path('runs/mango4-001/final_output').glob('*.png'))))"
 ```
 
 A run with Python 3.12.10, NumPy 2.6.0 and OpenCV 5.1.0 produced 90 readable overlays. Of those, 85 matched the archived PNGs byte for byte. This checks reproducibility. Measuring detection accuracy would require annotated reference regions.
 
 ## How it works
 
-[The processing function](https://github.com/ZibangNie/object-detection-mongo/blob/main/mango4.py#L6-L95) suppresses green foliage in HSV space, converts the remaining image to grayscale and equalizes its histogram. Erosion, dilation, a brightness threshold and morphological closing produce the binary mask. The script approximates external contours and fits ellipses when a contour has at least five points.
+[The processing function](https://github.com/ZibangNie/object-detection-mongo/blob/main/mango4.py#L8-L99) suppresses green foliage in HSV space, converts the remaining image to grayscale and equalizes its histogram. Erosion, dilation, a brightness threshold and morphological closing produce the binary mask. The script approximates external contours and fits ellipses when a contour has at least five points.
 
 | Intermediate output | What to inspect |
 | --- | --- |
@@ -49,7 +49,13 @@ A run with Python 3.12.10, NumPy 2.6.0 and OpenCV 5.1.0 produced 90 readable ove
 
 ## Tune the detector
 
-Start with a single image in a separate directory. Set `input_folder`, `output_folder` and `final_output_folder` at the [bottom of mango4.py](https://github.com/ZibangNie/object-detection-mongo/blob/main/mango4.py#L100-L114). Change one parameter at a time and compare the mask and overlay for the same filename.
+Place a single PNG or JPEG in a folder called `samples`. Run the following command with a new output path.
+
+```sh
+python mango4.py --input samples --output runs/trial-01
+```
+
+Look under `runs/trial-01/output/` for masks, `output/contours/` for outlines, `output/ellipses/` for fitted shapes and `final_output/` for overlays. To protect previous results, an explicit output directory must not already exist. Change one setting in the [command-line entry point](https://github.com/ZibangNie/object-detection-mongo/blob/main/mango4.py#L102) at a time and use a fresh output path for each comparison.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -60,12 +66,14 @@ Start with a single image in a separate directory. Set `input_folder`, `output_f
 
 ## Other experiments
 
-- [mango3.py](https://github.com/ZibangNie/object-detection-mongo/blob/main/mango3.py) creates edge images and reuses the main example's `output/` filenames.
-- [mango_multi_no_train_size.py](https://github.com/ZibangNie/object-detection-mongo/blob/main/mango_multi_no_train_size.py) tries color-based masks with ellipse fitting. Its two labeling passes use the same mask, so labels can overlap.
+- [mango3.py](https://github.com/ZibangNie/object-detection-mongo/blob/main/mango3.py) writes Canny edges to its own run directory.
+- [mango_multi_no_train_size.py](https://github.com/ZibangNie/object-detection-mongo/blob/main/mango_multi_no_train_size.py) fits each candidate on the combined red, pink and purple mask once.
+- [mango_no_train.py](https://github.com/ZibangNie/object-detection-mongo/blob/main/mango_no_train.py) applies CLAHE to the brightness channel in HSV before combining color masks.
+- `mango.py` and `mango-multi.py` use Otsu thresholding and require `scikit-image`. Use `--train` with `mango.py` to override the training image directory.
 - [mango5.py](https://github.com/ZibangNie/object-detection-mongo/blob/main/mango5.py) opens interactive OpenCV windows. It requires a desktop build of OpenCV in a separate environment.
 
 ## Troubleshooting
 
-**The input folder cannot be found.** Run from the directory containing `mango4.py`. Its input path starts with `mango/downloadfiles1/`. Preserve the full subdirectory structure.
+**The input folder cannot be found.** The default dataset is located relative to the scripts under `mango/downloadfiles1/`. Keep that directory tree or pass `--input` with a directory containing PNG or JPEG files.
 
-**OpenCV reports a CLAHE assertion.** The separate `mango_no_train.py` experiment passes a three-channel image to a single-channel operation. Use `mango4.py` for the workflow shown here.
+**The output directory already exists.** Omit `--output` to get a fresh numbered directory under `runs/` in your current working directory. Use `--output` only when you want to name a new directory yourself.

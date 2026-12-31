@@ -2,6 +2,8 @@ import cv2
 import numpy as np
 import os
 
+from batch_paths import batch_paths, save_image
+
 
 def preprocess_images(input_folder, output_folder, threshold_value=127, morph_kernel_size=(5, 5),
                       dilate_kernel_size=(3, 3),
@@ -68,7 +70,7 @@ def preprocess_images(input_folder, output_folder, threshold_value=127, morph_ke
                 closed_image = cv2.morphologyEx(binary_image, cv2.MORPH_CLOSE, kernel)
 
                 # 保存处理后的二值图像
-                cv2.imwrite(output_path, closed_image)
+                save_image(output_path, closed_image)
                 print(f"Processed and saved binary image: {output_path}")
 
                 # 提取轮廓
@@ -85,7 +87,7 @@ def preprocess_images(input_folder, output_folder, threshold_value=127, morph_ke
                     cv2.drawContours(contour_image, [approx_contour], -1, (255), 1)
 
                 # 保存带有近似轮廓的图像
-                cv2.imwrite(contour_output_path, contour_image)
+                save_image(contour_output_path, contour_image)
                 print(f"Processed and saved contour image: {contour_output_path}")
             else:
                 print(f"Failed to load image: {input_path}")
@@ -93,17 +95,14 @@ def preprocess_images(input_folder, output_folder, threshold_value=127, morph_ke
             print(f"Skipped non-image file: {input_path}")
 
 
-# 输入文件夹和输出文件夹的路径
-input_folder = 'mango/downloadfiles1/archive/data/shixunfiles/3a2b8256a18499c8b84a46b04cc63d8c_1705368625397'  # 替换为你的输入文件夹路径
-output_folder = 'output'
+if __name__ == "__main__":
+    args = batch_paths(__file__)
+    threshold_value = 230
+    morph_kernel_size = (12, 12)  #边缘闭合效果
+    dilate_kernel_size = (3, 3)  # 膨胀操作的内核大小
+    erode_kernel_size = (7, 7)  # 腐蚀操作的内核大小
 
-# 默认为127和(5,5)
-threshold_value = 230
-morph_kernel_size = (12, 12)  #边缘闭合效果
-dilate_kernel_size = (3, 3)  # 膨胀操作的内核大小
-erode_kernel_size = (7, 7)  # 腐蚀操作的内核大小
-
-# 处理文件夹中的图像
-preprocess_images(input_folder, output_folder, threshold_value, morph_kernel_size, dilate_kernel_size,
-                  erode_kernel_size,
-                  lower_green=np.array([35, 100, 100]), upper_green=np.array([85, 255, 255]))
+    # 处理文件夹中的图像
+    preprocess_images(args.input, args.output, threshold_value, morph_kernel_size, dilate_kernel_size,
+                      erode_kernel_size,
+                      lower_green=np.array([35, 100, 100]), upper_green=np.array([85, 255, 255]))

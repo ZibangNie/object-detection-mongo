@@ -2,6 +2,8 @@ import cv2
 import numpy as np
 import os
 
+from batch_paths import batch_paths, save_image
+
 
 def load_and_preprocess_images(folder):
     images = []
@@ -40,14 +42,11 @@ def save_marked_images(images, all_locations, output_folder):
     if not os.path.exists(output_folder):
         os.makedirs(output_folder)
     for i, image in enumerate(images):
-        for (x, y, w, h) in all_locations[i]:
-            cv2.rectangle(image, (x, y), (x + w, y + h), (0, 255, 0), 2)
-        cv2.imwrite(os.path.join(output_folder, f'marked_image_{i}.jpg'), cv2.cvtColor(image, cv2.COLOR_RGB2BGR))
+        save_image(os.path.join(output_folder, f'marked_image_{i}.jpg'), cv2.cvtColor(image, cv2.COLOR_RGB2BGR))
 
 
-# Example usage
-folder_path = r'mango/downloadfiles1/archive/data/shixunfiles/3a2b8256a18499c8b84a46b04cc63d8c_1705368625397'  # Set your folder path here
-output_folder = 'multi_mango_2'  # Output folder for marked images
-images = load_and_preprocess_images(folder_path)
-marked_images, locations = locate_and_draw_mangoes(images)
-save_marked_images(marked_images, locations, output_folder)
+if __name__ == "__main__":
+    args = batch_paths(__file__)
+    images = load_and_preprocess_images(args.input)
+    marked_images, locations = locate_and_draw_mangoes(images)
+    save_marked_images(marked_images, locations, args.output)

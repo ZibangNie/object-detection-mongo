@@ -34,16 +34,16 @@ def load_images(folder):
     return images, filenames
 
 
-# 示例用法
-folder_path = r'mango/downloadfiles/archive/data/shixunfiles/f38d473718e2aefcd940898e643fd0cd_1704251553388'  # 数据集文件夹路径
-images, filenames = load_images(folder_path)
-if not images:
-    print("No images loaded.")
-else:
-    for img, filename in zip(images, filenames):
-        mask = segment_mango_by_color(img)
-        # 显示图像和掩码
-        cv2.imshow('Image', img)
-        cv2.imshow('Mask', mask)
-        cv2.waitKey(0)  # 等待按键后继续
-        cv2.destroyAllWindows()
+if __name__ == "__main__":
+    folder_path = r'mango/downloadfiles/archive/data/shixunfiles/f38d473718e2aefcd940898e643fd0cd_1704251553388'  # 数据集文件夹路径
+    images, filenames = load_images(folder_path)
+    if not images:
+        print("No images loaded.")
+    else:
+        for img, filename in zip(images, filenames):
+            mask = segment_mango_by_color(img)
+            # 显示图像和掩码
+            cv2.imshow('Image', img)
+            cv2.imshow('Mask', mask)
+            cv2.waitKey(0)  # 等待按键后继续
+            cv2.destroyAllWindows()

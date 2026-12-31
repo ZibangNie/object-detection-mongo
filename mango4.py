@@ -2,6 +2,8 @@ import cv2
 import numpy as np
 import os
 
+from batch_paths import batch_paths, save_image
+
 
 def preprocess_images(input_folder, output_folder, final_output_folder, threshold_value=127, morph_kernel_size=(5, 5),
                       dilate_kernel_size=(3, 3), erode_kernel_size=(3, 3), lower_green=None, upper_green=None,
@@ -51,7 +53,7 @@ def preprocess_images(input_folder, output_folder, final_output_folder, threshol
                 kernel = np.ones(morph_kernel_size, np.uint8)
                 closed_image = cv2.morphologyEx(binary_image, cv2.MORPH_CLOSE, kernel)
 
-                cv2.imwrite(output_path, closed_image)
+                save_image(output_path, closed_image)
                 print(f"Processed and saved binary image: {output_path}")
 
                 contours, _ = cv2.findContours(closed_image, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -83,13 +85,13 @@ def preprocess_images(input_folder, output_folder, final_output_folder, threshol
                 # Overlay the ellipse image on the original image
                 overlay_image = cv2.addWeighted(image, 0.8, ellipse_image, 0.2, 0)  # Adjust weights as needed
 
-                cv2.imwrite(contour_output_path, contour_image)
+                save_image(contour_output_path, contour_image)
                 print(f"Processed and saved contour image: {contour_output_path}")
 
-                cv2.imwrite(ellipse_output_path, ellipse_image)
+                save_image(ellipse_output_path, ellipse_image)
                 print(f"Processed and saved ellipse image: {ellipse_output_path}")
 
-                cv2.imwrite(final_output_path, overlay_image)
+                save_image(final_output_path, overlay_image)
                 print(f"Processed and saved final image with ellipses: {final_output_path}")
             else:
                 print(f"Failed to load image: {input_path}")
@@ -97,16 +99,14 @@ def preprocess_images(input_folder, output_folder, final_output_folder, threshol
             print(f"Skipped non-image file: {input_path}")
 
 
-input_folder = 'mango/downloadfiles1/archive/data/shixunfiles/3a2b8256a18499c8b84a46b04cc63d8c_1705368625397'  # 替换为你的输入文件夹路径
-output_folder = 'output'
-final_output_folder = 'final_output'
+if __name__ == "__main__":
+    args = batch_paths(__file__)
+    threshold_value = 230
+    morph_kernel_size = (12, 12)
+    dilate_kernel_size = (3, 3)
+    erode_kernel_size = (7, 7)
 
-threshold_value = 230
-morph_kernel_size = (12, 12)
-dilate_kernel_size = (3, 3)
-erode_kernel_size = (7, 7)
-
-preprocess_images(input_folder, output_folder, final_output_folder, threshold_value, morph_kernel_size,
-                  dilate_kernel_size,
-                  erode_kernel_size, lower_green=np.array([35, 100, 100]), upper_green=np.array([85, 255, 255]),
-                  min_area=500, max_aspect_ratio=2.0)
+    preprocess_images(args.input, args.output / "output", args.output / "final_output", threshold_value, morph_kernel_size,
+                      dilate_kernel_size,
+                      erode_kernel_size, lower_green=np.array([35, 100, 100]), upper_green=np.array([85, 255, 255]),
+                      min_area=500, max_aspect_ratio=2.0)

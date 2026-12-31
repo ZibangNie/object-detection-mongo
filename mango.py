@@ -1,8 +1,8 @@
 import cv2
 import numpy as np
 import os
-from skimage import color
-from skimage.filters import threshold_otsu
+
+from batch_paths import batch_paths, save_image
 
 def load_and_preprocess_images(folder):
     images = []
@@ -14,6 +14,9 @@ def load_and_preprocess_images(folder):
     return images
 
 def locate_mangoes(images):
+    from skimage import color
+    from skimage.filters import threshold_otsu
+
     locations = []
     for image in images:
         # 转换为灰度图像
@@ -39,16 +42,11 @@ def save_marked_images(images, locations, folder):
         os.makedirs(folder)
     for idx, (image, loc) in enumerate(zip(images, locations)):
         marked_image = mark_image(image, loc)
-        cv2.imwrite(os.path.join(folder, f'marked_image_{idx}.jpg'), marked_image)
+        save_image(os.path.join(folder, f'marked_image_{idx}.jpg'), marked_image)
 
-# 使用实例
-folder_path_train = 'mango\\downloadfiles\\archive\\data\\shixunfiles\\f38d473718e2aefcd940898e643fd0cd_1704251553388'
-folder_path_test='mango\\downloadfiles1\\archive\\data\\shixunfiles\\3a2b8256a18499c8b84a46b04cc63d8c_1705368625397'
-output_folder_train = 'output_train'
-output_folder_test = 'output_test'
-images = load_and_preprocess_images(folder_path_train)
-locations = locate_mangoes(images)
-save_marked_images(images, locations, output_folder_train)
-images = load_and_preprocess_images(folder_path_test)
-locations = locate_mangoes(images)
-save_marked_images(images, locations, output_folder_test)
+
+if __name__ == "__main__":
+    args = batch_paths(__file__, include_train=True)
+    for folder, label in [(args.train, "train"), (args.input, "test")]:
+        images = load_and_preprocess_images(folder)
+        save_marked_images(images, locate_mangoes(images), args.output / label)

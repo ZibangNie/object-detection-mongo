@@ -2,6 +2,8 @@ import cv2
 import numpy as np
 import os
 
+from batch_paths import batch_paths, save_image
+
 
 def preprocess_and_extract_edges(input_folder, output_folder):
     # 创建输出文件夹（如果不存在）
@@ -38,7 +40,7 @@ def preprocess_and_extract_edges(input_folder, output_folder):
                 _, binary_edges = cv2.threshold(edges, thresh=127, maxval=255, type=cv2.THRESH_BINARY)
 
                 # 保存处理后的图像
-                cv2.imwrite(output_path, binary_edges)
+                save_image(output_path, binary_edges)
                 print(f"Processed and saved edge image: {output_path}")
             else:
                 print(f"Failed to load image: {input_path}")
@@ -46,9 +48,6 @@ def preprocess_and_extract_edges(input_folder, output_folder):
             print(f"Skipped non-image file: {input_path}")
 
 
-# 输入文件夹和输出文件夹的路径
-input_folder = 'mango/downloadfiles1/archive/data/shixunfiles/3a2b8256a18499c8b84a46b04cc63d8c_1705368625397'
-output_folder = 'output'
-
-# 处理文件夹中的图像
-preprocess_and_extract_edges(input_folder, output_folder)
+if __name__ == "__main__":
+    args = batch_paths(__file__)
+    preprocess_and_extract_edges(args.input, args.output)
